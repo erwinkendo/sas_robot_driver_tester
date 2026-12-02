@@ -17,5 +17,5 @@ docker compose -f compose_tool_gpio.yaml rm
 ## Debugging
 
 ``` bash
-docker compose -f XXX.yaml build --no-cache
+docker compose -f compose_XX.yaml build --no-cache
 ```

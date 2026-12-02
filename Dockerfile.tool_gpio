@@ -5,27 +5,15 @@ ENV DEBIAN_FRONTEND=noninteractive
 # Change shell to bash
 SHELL ["/bin/bash", "-c"]
 
-# Default setup from original repos, force remove dependencies
-RUN sudo apt-get update && sudo apt-get upgrade -y && \
-    sudo dpkg --remove --force-depends libmarinholab-sas-core ros-jazzy-sas-robot-driver ros-jazzy-sas-robot-driver-ur && \
-    python3 -m pip install --upgrade dqrobotics --break-system-packages
+# Default setup from original repos
+RUN sudo apt-get update && sudo apt-get upgrade -y
+RUN python3 -m pip install --upgrade dqrobotics marinholab-sas-core --break-system-packages
 
 # Testing new branch repos, force submodules for sas_py bindings
-RUN cd /root/ros2_ws/src && git clone -b feature/tool_gpio https://github.com/erwinkendo/sas_cpp.git /tmp/sas_cpp && \
-    cmake -S /tmp/sas_cpp -B /tmp/sas_cpp/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
-          -DMARINHO_LAB_SAS_CORE_BUILD_EXAMPLES=OFF && \
-    cmake --build /tmp/sas_cpp/build --target install && \
-    git clone --recursive -b feature/tool_gpio https://github.com/erwinkendo/sas_py.git && \
-    git clone --recursive -b feature/tool_gpio https://github.com/erwinkendo/sas_robot_driver.git && \
+RUN mkdir -p /root/ros2_ws/src && cd /root/ros2_ws/src && \
     git clone --recursive -b feature/tool_gpio https://github.com/erwinkendo/sas_robot_driver_ur.git && \
-    git clone https://github.com/MarinhoLab/sas_ur_control_template.git && \
-    cd sas_py && \
-    git submodule deinit -f submodules/sas_cpp && \
-    rm -rf .git/modules/submodules/sas_cpp && \
-    git config submodule.submodules/sas_cpp.url https://github.com/erwinkendo/sas_cpp.git && \
-    git submodule update --init submodules/sas_cpp && \
-    cd submodules/sas_cpp && git checkout -B feature/tool_gpio origin/feature/tool_gpio
-
+    git clone https://github.com/MarinhoLab/sas_ur_control_template.git 
+    
 COPY robot_example_cpp_launch.py /root/ros2_ws/src/sas_ur_control_template/launch/robot_example_cpp_launch.py
 COPY robot_example_py_launch.py /root/ros2_ws/src/sas_ur_control_template/launch/robot_example_py_launch.py
 COPY config_tool_gpio.yaml /root/ros2_ws/src/sas_ur_control_template/config/config.yaml
@@ -33,6 +21,7 @@ COPY joint_interface_example.cpp /root/ros2_ws/src/sas_ur_control_template/src/j
     
 # # Build and override packages
 RUN cd /root/ros2_ws && \
-    colcon build --allow-overriding sas_robot_driver sas_robot_driver_ur
+    source /opt/ros/jazzy/setup.bash && \
+    colcon build --allow-overriding sas_robot_driver_ur
 
 RUN export FASTRTPS_DEFAULT_PROFILES_FILE=/root/ros2_ws/src/sas_ur_control_template/docker/scripts/fastrtps_profile.xml
